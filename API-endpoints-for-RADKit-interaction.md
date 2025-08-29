@@ -1,6 +1,6 @@
 This document describes the process for creating API endpoints that make use of your RADKit Server to query information about your network.
 
-# The `fastapi-middleware` container
+# 📦 The `fastapi-middleware` container
 This process is enabled by the container `fastapi-middleware` created by the Docker Compose file of this repository. This container is based on a python image, and it leverages the official RADKit SDK for inspecting your RADKit server's device inventory, sending commands to the devices, and retrieving/parsing the results.
 
 The container mounts a FastAPI web server as soon as it is created, and authenticates the user provided in the `config.yaml` file in the RADKit cloud.
@@ -9,10 +9,10 @@ The container mounts a FastAPI web server as soon as it is created, and authenti
 
 Once the user is successfully authenticated, the FastAPI server is ready to receive API requests to any of its endpoints. Our task now is to create new endpoints that make use of our RADKit Server to query, parse and process configurations.
 
-# API endpoints with the Python RADKit SDK
+# 🐍 API endpoints with the Python RADKit SDK
 To get started, open the file `radkit-to-grafana-fastapi-middleware/main.py`. The `main()` function performs the user login in the RADKit cloud and RADKit Server using the data provided in the `config.yaml` file.
 
-# API endpoint function
+## ⚙️ API endpoint function
 The creation of API endpoints in a FastAPI server consists on the following structure:
 
 ```
@@ -26,7 +26,7 @@ def my_function(parameter):
 - `/my_url/{parameter}` is the URL with optional parameters that we shall use to invoke this endpoint
 - `def my_function(parameter)` is the function to be used when this endpoint is invoked. Any parameters passed in the URL must be specified as well
 
-## The `service` object
+## 🤝 The `service` object
 A `service` variable is made available for other functions to use. This variable has access to many features of our service, such as the device inventory, and device-specific interactions.
 
 For example, to see all the devices within our inventory, we can do the following:
@@ -52,7 +52,7 @@ curl "http://localhost:8000/devices"
 
 To check all the available properties and parameters of the `service` object, check the [python SDK official documentation](https://radkit.cisco.com/docs/client_api/client_api.html#client-api-reference).
 
-## Raw querying
+## 🔍 Raw querying
 
 It is possible to send specific CLI commands to any given target device using the `exec` method of the `service` object. The command will be received by the RADKit server, executed against the target device, and a raw result will be returned to our endpoint.
 
@@ -79,7 +79,7 @@ curl "http://localhost:8000/device/p0-1e/exec/show%20ip%20interface%20brief"
 p0-1E#show ip interface brief\nInterface              IP-Address      OK? Method Status                Protocol\nVlan1                  unassigned      YES NVRAM  up                    up      \nGigabitEthernet0/0     10.48.172.58    YES NVRAM  up                    up      \nGigabitEthernet1/0/1   unassigned      YES unset  down                  down    \nGigabitEthernet1/0/2   192.168.112.35  YES NVRAM  up                    up      \nGigabitEthernet1/0/3   unassigned      YES unset  down                  down    \nGigabitEthernet1/0/4   unassigned      YES unset  up                    up . . ."
 ```
 
-## Genie parsing
+## 🪄 Genie parsing
 The problem with the raw querying of arbitrary commands is that the processing of the results is due to be done manually. If you wanted to just report on a specific value or interface, it would be required to process this information using regex, textFSM or other tools.
 
 However, the Cisco RADKit framework includes Genie. This is a utility which comprises a series of predefined parsers that take these raw inputs and automatically parse them into well-defined dictionaries. This translates into easier data handling for any purpose.
@@ -159,7 +159,7 @@ curl "http://localhost:8000/device/p0-1e/interfaces/brief"
 . . .
 ```
 
-## InfluxDB for time-series data
+## ⏱️ InfluxDB for time-series data
 The endpoints previously shown correspond to the current status of your device configurations. However, what if you want to track the changes of any specific configuration over time?
 
 A good practice is to use a time-series database for the purpose. This way, it is easy to render evolution over time in dashboards and more. The most preferred database engine for this purpose is InfluxDB, and this project creates and links a container with a database ready for use.
@@ -241,5 +241,10 @@ http://localhost:8086/
 
 Login using the credentials specified in the Docker Compose service (`admin/cisco123`). On the left bar, click on the up-arrow icon, then navigate to `Buckets`:
 
-## References
+# 🔗 References
+*   [Python SDK Official Documentation](https://radkit.cisco.com/docs/client_api/client_api.html#client-api-reference)
+*   [List of Commands Supported by Genie Parsers](https://developer.cisco.com/docs/genie-docs/)
+*   [Instructions for Creating and Mounting Genie Parsers (pyATS Development Guide)](https://pubhub.devnetcloud.com/media/pyats-development-guide/docs/writeparser/writeparser.html)
+*   [Instructions for Creating and Mounting Genie Parsers (RADKit Documentation)](https://radkit.cisco.com/docs/integrations/genie_local_parsers.html)
+*   [InfluxDB Web UI](http://localhost:8086/)
 
