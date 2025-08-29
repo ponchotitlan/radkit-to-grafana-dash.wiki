@@ -89,6 +89,8 @@ However, the Cisco RADKit framework includes Genie. This is a utility which comp
 For this example, you want to return only the `status` and `protocol` of the interfaces within the device. However, it is required to support both `iosxr` and `iosxe`, as the parser is different:
 
 ```
+import radkit_genie
+
 @app.get("/device/{device_name}/interfaces/brief")
 def parse_ip_int(device_name: str) -> Any:
     '''
@@ -154,20 +156,90 @@ curl "http://localhost:8000/device/p0-1e/interfaces/brief"
       "interface_status": "down",
       "protocol_status": "down"
     },
-    "GigabitEthernet1/0/2": {
-      "ip_address": "192.168.112.35",
-      "interface_is_ok": "YES",
-      "method": "NVRAM",
-      "status": "up",
-      "protocol": "up",
-      "name": "GigabitEthernet1/0/2",
-      "interface_status": "up",
-      "protocol_status": "up"
-    },
 . . .
 ```
 
 ## InfluxDB for time-series data
+The endpoints previously shown correspond to the current status of your device configurations. However, what if you want to track the changes of any specific configuration over time?
+
+A good practice is to use a time-series database for the purpose. This way, it is easy to render evolution over time in dashboards and more. The most preferred database engine for this purpose is InfluxDB, and this project creates and links a container with a database ready for use.
+
+For this example, you want to show the evolution of the traffic rate in all the interfaces of a specific device.
+
+The following function will do the following:
+
+1. Use the RADKit service to execute the command `show interfaces` in the specified device
+2. Use the Genie parser to transform the results into a Python dictionary
+3. Take the values `rate_in` and `rate-out` of each interface entry
+4. Create a record in the InfluxDB container under the bucket `my-radkit-bucket` (setup in the Docker Compose service) with these measurements
+
+```
+from radkit_client.sync import Client
+from influxdb_client import InfluxDBClient, Point
+from influxdb_client.client.write_api import SYNCHRONOUS
+
+INFLUXDB_URL = "http://influxdb:8086"
+INFLUXDB_TOKEN = "radkit-to-grafana"
+INFLUXDB_ORG = "radkit-to-grafana"
+INFLUXDB_BUCKET = "my-radkit-bucket"
+
+@app.get("/device/{device_name}/interfaces/traffic")
+def get_interface_traffic(device_name: str) -> Any:
+    '''
+        Extracts the traffic of each interface (using the command "show interfaces").
+        Adds the values `in_rate` and `out_rate`.
+        Writes in the InfluxDB default bucket a measurement with this format:
+            { interface_name: total_traffic_bits_sec }
+    '''
+
+    influxdb_points = []
+
+    raw_result = service.inventory[device_name].exec("show interfaces").wait()
+    parsed_result = radkit_genie.parse(raw_result).to_dict()
+
+    for interface in parsed_result[device_name]["show interfaces"]:
+        if "rate" in parsed_result[device_name]["show interfaces"][interface]["counters"].keys():
+            in_rate = parsed_result[device_name]["show interfaces"][interface]["counters"]["rate"]["in_rate"]
+            out_rate = parsed_result[device_name]["show interfaces"][interface]["counters"]["rate"]["out_rate"]
+            total_rate = in_rate + out_rate
+        else:
+            total_rate = 0
+        
+        influxdb_points.append(
+            Point("interface_traffic") \
+                .tag("device", device_name) \
+                .tag("interface", str(interface)) \
+                .field("total_rate", total_rate)
+            )
+    
+    try:
+        with InfluxDBClient(url=INFLUXDB_URL, token=INFLUXDB_TOKEN, org=INFLUXDB_ORG) as client:
+            write_api = client.write_api(write_options=SYNCHRONOUS)
+            write_api.write(bucket=INFLUXDB_BUCKET, org=INFLUXDB_ORG, record=influxdb_points)
+            return {"status": True, "msg": f"{len(influxdb_points)} traffic points successfully written to InfluxDB."}
+
+    except Exception as e:
+        print(f"Error writing to InfluxDB: {e}")
+        return {"status": True, "msg": f"Error: {e}"}
+```
+
+When invoked via cURL, this endpoint will return a confirmation message, and a record will be created in the InfluxDB container with a timestamp:
+
+```
+curl "http://localhost:8000/device/p0-1e/interfaces/traffic"
+```
+
+```
+{"status":true,"msg":"84 traffic points successfully written to InfluxDB."}
+```
+
+To verify the creation of the measurements in InfluxDB, you can navigate to the container's web UI and explore the data visually:
+
+```
+http://localhost:8086/
+``` 
+
+Login using the credentials specified in the Docker Compose service (`admin/cisco123`). On the left bar, click on the up-arrow icon, then navigate to `Buckets`:
 
 ## References
 
