@@ -239,12 +239,15 @@ To verify the creation of the measurements in InfluxDB, you can navigate to the 
 http://localhost:8086/
 ``` 
 
+![influxdb login](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/i1.png)
+
 Login using the credentials specified in the Docker Compose service (`admin/cisco123`). On the left bar, click on the up-arrow icon, then navigate to `Buckets`:
+
+![influxdb query](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/i2.png)
 
 # 🔗 References
 *   [Python SDK Official Documentation](https://radkit.cisco.com/docs/client_api/client_api.html#client-api-reference)
 *   [List of Commands Supported by Genie Parsers](https://developer.cisco.com/docs/genie-docs/)
 *   [Instructions for Creating and Mounting Genie Parsers (pyATS Development Guide)](https://pubhub.devnetcloud.com/media/pyats-development-guide/docs/writeparser/writeparser.html)
 *   [Instructions for Creating and Mounting Genie Parsers (RADKit Documentation)](https://radkit.cisco.com/docs/integrations/genie_local_parsers.html)
-*   [InfluxDB Web UI](http://localhost:8086/)
 
