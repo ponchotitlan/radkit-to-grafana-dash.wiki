@@ -78,12 +78,49 @@ Once verified, click `Save dashboard` in the top-right corner of the page. Now, 
 ### Current configurations dashboard
 Next, you will create your first visualization with real data from any given device of choice. For this example, you will create a chart that shows the following information of the chosen device's interfaces:
 
-- `IP address`
-- `Status`
-- `Protocol`
 - `Name`
+- `IP address`
+- `Interface Status`
+- `Protocol Status`
 
 In your new dashboard page, click `+ Add visualization`. When prompted for a Data Source, select the `Infinity` type one that you created previously. 
+
+In the right panel, select `Table` as your Visualization. Populate the `Queries` section with the following details:
+
+- **Type**: JSON
+- **Parser**: JSONata
+- **Source**: URL
+- **Format**: Table
+- **Method**: GET
+- **URL**: /device/${Devices}/interfaces/brief
+
+> Note here: for the URL, you are using the variable `${Devices}`. Whichever value is selected in the Devices pick-list will populate this placeholder automatically!
+
+Now, click the `Refresh` button. You should see a table popping up.
+
+> TBD screenshot
+
+What if you want to get rid of unwanted columns? For that, you can use the `Parsing options & Result fields` section. Navigate to the `Columns` section within that part, and add a new row for each of the columns that you want to keep. 
+
+`Selector` is the original name of the column as per the JSON data, and `as >` is any given name that you want to provide.
+
+> TBD screenshot
+
+Next, you would likely want to change the order of the columns. For instance, the column `🔌 Name` should go all the way to the left.
+
+For doing so, click on the `Transformations` button next to the Queries, and add a new `Organize fields by name` transformation. This allows you to rearrange the existing columns at will.
+
+> TBD screenshot
+
+Last but not least, instead of showing the `up` and `down` values in the columns `🔀 Interface Status` and `⚙️ Protocol Status`, you want to show corresponding emojis.
+
+For doing so, navigate to the column to the right and scroll down to the `Value Mappings` section. Click on `Edit value mappings` and add two conditions to display emojis instead of a specific value.
+
+> TBD screenshot
+
+Now, save your changes and go back to the main dashboard. Your new table is ready for display, and the data will change to reflect the actual configurations based on which device is setup in the top pick-list.
+
+> TBD screenshot
 
 ### Time-series dashboard
 ## References
