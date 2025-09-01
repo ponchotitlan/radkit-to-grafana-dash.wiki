@@ -17,13 +17,35 @@ Next, you need to create your data sources so your dashboards can retrieve data 
 
 Navigate to the left panel. Click on `Connections > Add new connection`
 
-From the options available, provision the following two sources:
+From the options available, install the source `Infinity`:
+
+> TBD, screenshot of Infinity installation
+
+Afterwards, navigate to `Connections > Data Sources`. Click on `Add data source` and type in the search box the name of each of the sources installed. Next, input the following configurations for each:
 
 `1. Type: Infinity`
 
-- **Connection URL**: http://host.docker.internal:8000 (this is the URL of your FastAPI container)
-- **Authentication**: No Authentication
-- **TLS Settings**: Skip TLS certificate validation
+- **Name**: any name
+- **Authentication**: `No Authentication`
+- **URL, Headers and Params**: `Base URL`: http://host.docker.internal:8000 (this is the URL of your FastAPI container)
+- **Network**: `Skip TLS certificate validation`
 
 Next, click `Save and Test`. You should see the following result:
+
+> TBD: Screenshot 3
+
+`2. Type: InfluxDB` (pre-installed by default)
+
+- **Name**: any name
+- **Query language**: `Flux`
+- **HTTP URL**: http://influxdb:8086/ (this is the URL of your InfluxDB container)
+- **InfluxDB details**:
+  - `Organization`: radkit-to-grafana
+  - `Token`: radkit-to-grafana
+  - `Default Bucket`: my-radkit-bucket
+
+Next, click `Save and Test`. You should see the following result:
+
+> TBD: Screenshot 4
+
 
