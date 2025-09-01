@@ -124,6 +124,12 @@ Now, save your changes and go back to the main dashboard. Your new table is read
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g12.png)
 
 ### Time-series dashboard
+Creating a time-series dashboard using InfluxDB and the Flux query language is a bit different. In your main dashboard, create a new visualization, and select your InfluxDB data source.
+
+> TBD. Screenshot g13
+
+
+
 ## References
 
 
