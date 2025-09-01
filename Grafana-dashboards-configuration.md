@@ -164,11 +164,11 @@ This will match the name of the interface and keep in the table:
 
 Save the changes and return to the main page. Your new visualization shall be available.
 
-![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g16.png)
+![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g17.png)
 
 The default state shows the measurements of all the interfaces within the specified time-frame. You can click on any in the table to filter that specific timeline.
 
-![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g17.png)
+![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g18.png)
 
 
 ## References
