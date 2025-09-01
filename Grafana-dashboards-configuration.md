@@ -60,9 +60,9 @@ For this purpose, Grafana has the `Variables` feature. To setup a variable, navi
 
 To create a variable that displays the names of all the devices available in the Cisco RADKit server inventory, provide the following information:
 
-- *Variable Type*: `Query`
-- *General/Name*: Any given name
-- *Query options*:
+- **Variable Type**: `Query`
+- **General/Name**: Any given name
+- **Query options**:
   - `Data Source`: Your Infinity Data Sourced previously setup
   - `Query Type`: Infinity
   - `Type`: JSON
@@ -73,9 +73,18 @@ Click `Run Query`. You should see all the device names of your inventory:
 
 > TBD: Screenshot 6
 
-Once verified, click `Save dashboard` in the top-right corner of the page.
+Once verified, click `Save dashboard` in the top-right corner of the page. Now, you have a pick-list available for selecting any device of interest.
 
 ### Current configurations dashboard
+Next, you will create your first visualization with real data from any given device of choice. For this example, you will create a chart that shows the following information of the chosen device's interfaces:
+
+- `IP address`
+- `Status`
+- `Protocol`
+- `Name`
+
+In your new dashboard page, click `+ Add visualization`. When prompted for a Data Source, select the `Infinity` type one that you created previously. 
+
 ### Time-series dashboard
 ## References
 
