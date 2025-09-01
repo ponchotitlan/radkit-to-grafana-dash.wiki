@@ -49,7 +49,32 @@ Next, click `Save and Test`. You should see the following result:
 > TBD: Screenshot 4
 
 ## My dashboard
+Navigate to the Home page, and on the top-right corner click `+ > New dashboard`.
+
+> TBD: Screenshot 5
+
 ### Variables
+Using our FastAPI endpoints, it is possible to query our Cisco RADKit server for elements of interest to show information specific about them. You can have, for example, a pick-list with the names of the devices available, and every time a device is selected, all the graphs and charts in this dashboard reflect the information of this specific device.
+
+For this purpose, Grafana has the `Variables` feature. To setup a variable, navigate to the top-right corner of the page and click on `Settings > Variables > Add variable`.
+
+To create a variable that displays the names of all the devices available in the Cisco RADKit server inventory, provide the following information:
+
+- *Variable Type*: `Query`
+- *General/Name*: Any given name
+- *Query options*:
+  - `Data Source`: Your Infinity Data Sourced previously setup
+  - `Query Type`: Infinity
+  - `Type`: JSON
+  - `Method`: GET
+  - `URL`: `/devices` (This is the API endpoint of our FastAPI container that returns the names of all the devices in the inventory)
+
+Click `Run Query`. You should see all the device names of your inventory:
+
+> TBD: Screenshot 6
+
+Once verified, click `Save dashboard` in the top-right corner of the page.
+
 ### Current configurations dashboard
 ### Time-series dashboard
 ## References
