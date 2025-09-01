@@ -48,4 +48,10 @@ Next, click `Save and Test`. You should see the following result:
 
 > TBD: Screenshot 4
 
+## My dashboard
+### Variables
+### Current configurations dashboard
+### Time-series dashboard
+## References
+
 
