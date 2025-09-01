@@ -19,7 +19,7 @@ Navigate to the left panel. Click on `Connections > Add new connection`
 
 From the options available, install the source `Infinity`:
 
-> TBD, screenshot of Infinity installation
+> TBD, g3
 
 Afterwards, navigate to `Connections > Data Sources`. Click on `Add data source` and type in the search box the name of each of the sources installed. Next, input the following configurations for each:
 
@@ -32,7 +32,7 @@ Afterwards, navigate to `Connections > Data Sources`. Click on `Add data source`
 
 Next, click `Save and Test`. You should see the following result:
 
-> TBD: Screenshot 3
+> TBD: g4
 
 `2. Type: InfluxDB` (pre-installed by default)
 
@@ -46,12 +46,12 @@ Next, click `Save and Test`. You should see the following result:
 
 Next, click `Save and Test`. You should see the following result:
 
-> TBD: Screenshot 4
+> TBD: g5
 
 ## My dashboard
 Navigate to the Home page, and on the top-right corner click `+ > New dashboard`.
 
-> TBD: Screenshot 5
+> TBD: g6
 
 ### Variables
 Using our FastAPI endpoints, it is possible to query our Cisco RADKit server for elements of interest to show information specific about them. You can have, for example, a pick-list with the names of the devices available, and every time a device is selected, all the graphs and charts in this dashboard reflect the information of this specific device.
@@ -71,7 +71,7 @@ To create a variable that displays the names of all the devices available in the
 
 Click `Run Query`. You should see all the device names of your inventory:
 
-> TBD: Screenshot 6
+> TBD: g7
 
 Once verified, click `Save dashboard` in the top-right corner of the page. Now, you have a pick-list available for selecting any device of interest.
 
@@ -98,29 +98,29 @@ In the right panel, select `Table` as your Visualization. Populate the `Queries`
 
 Now, click the `Refresh` button. You should see a table popping up.
 
-> TBD screenshot
+> TBD g8
 
 What if you want to get rid of unwanted columns? For that, you can use the `Parsing options & Result fields` section. Navigate to the `Columns` section within that part, and add a new row for each of the columns that you want to keep. 
 
 `Selector` is the original name of the column as per the JSON data, and `as >` is any given name that you want to provide.
 
-> TBD screenshot
+> TBD g9
 
 Next, you would likely want to change the order of the columns. For instance, the column `🔌 Name` should go all the way to the left.
 
 For doing so, click on the `Transformations` button next to the Queries, and add a new `Organize fields by name` transformation. This allows you to rearrange the existing columns at will.
 
-> TBD screenshot
+> TBD g10
 
 Last but not least, instead of showing the `up` and `down` values in the columns `🔀 Interface Status` and `⚙️ Protocol Status`, you want to show corresponding emojis.
 
 For doing so, navigate to the column to the right and scroll down to the `Value Mappings` section. Click on `Edit value mappings` and add two conditions to display emojis instead of a specific value.
 
-> TBD screenshot
+> TBD g11
 
 Now, save your changes and go back to the main dashboard. Your new table is ready for display, and the data will change to reflect the actual configurations based on which device is setup in the top pick-list.
 
-> TBD screenshot
+> TBD g12
 
 ### Time-series dashboard
 ## References
