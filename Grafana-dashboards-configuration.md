@@ -124,10 +124,51 @@ Now, save your changes and go back to the main dashboard. Your new table is read
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g12.png)
 
 ### Time-series dashboard
-Creating a time-series dashboard using InfluxDB and the Flux query language is a bit different. In your main dashboard, create a new visualization, and select your InfluxDB data source.
+Creating a time-series dashboard using InfluxDB and the Flux query language is a bit different.
 
-> TBD. Screenshot g13
+> At this moment, it is implied that your InfluxDB container already contains records. This is, the API endpoint `http://localhost:8000/device/your_device/interfaces/traffic` was invoked several times, and for each a measurement was recorded with a timestamp.
 
+In your main dashboard, create a new visualization, and select your InfluxDB data source.
+
+![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g13.png)
+
+At first, it won't look very tidy. You need to add some fine-tuning so it can render properly the data from your interfaces.
+
+Navigate to the right panel, and do the following changes:
+
+- **Legend**:
+  - `Visibility`: On
+  - `Mode`: Table
+  - `Placement`: Right
+
+- **Line**:
+  - `Opacity`: At will
+  - `Width`: At will
+
+![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g14.png)
+
+It starts to look better now. However, let's show in the Legends table the name of the interfaces instead of the query string.
+
+For this, on the lower panel click on `Add transformation` and search for `Rename fields by regex`.
+
+![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g15.png)
+
+Add the following information:
+
+- **Match**: `.*interface="([^"]+)".*`
+- **Replace**: $1
+
+This will match the name of the interface and keep in the table:
+
+![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g16.png)
+
+Save the changes and return to the main page. Your new visualization shall be available.
+
+![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g16.png)
+
+The default state shows the measurements of all the interfaces within the specified time-frame. You can click on any in the table to filter that specific timeline.
+
+![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g17.png)
 
 
 ## References
