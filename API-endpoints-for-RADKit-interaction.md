@@ -95,27 +95,92 @@ import radkit_genie
 def parse_ip_int(device_name: str) -> Any:
     '''
         Extracts the interfaces brief of a specific device.
-        The result is parsed into a JSON object.
+        The result is parsed onto a JSON object.
     '''
+    interfaces_list = []
+    
+    device_type = 'iosxr' if service.inventory[device_name].device_type == 'IOS_XR' else 'iosxe'
+    single_result = service.inventory[device_name].exec("show ip interface brief").wait()
+    parsed = radkit_genie.parse(single_result, os=device_type)
+    values = parsed[device_name]["show ip interface brief"].data
+```
+
+The output up to this point looks like this:
+
+```
+        {
+            "interface": {
+                "Vlan1": {
+                "ip_address": "unassigned",
+                "interface_is_ok": "YES",
+                "method": "NVRAM",
+                "status": "up",
+                "protocol": "up",
+                "name": "Vlan1",
+                "interface_status": "up",
+                "protocol_status": "up"
+                },
+                "GigabitEthernet0/0": {
+                "ip_address": "10.48.172.58",
+                "interface_is_ok": "YES",
+                "method": "NVRAM",
+                "status": "up",
+                "protocol": "up",
+                "name": "GigabitEthernet0/0",
+                "interface_status": "up",
+                "protocol_status": "up"
+                },
+                . . .
+```
+The Genie parser will try to guess the `os` type on a best-effort basis, however it is a good practice to provide it as well. It is possible to get this type with the property `device_type` of each device contained in our `service` instance.
+
+Although this is a nice dictionary structure, what we need is an output with elements inside of a list, so that they are easily rendered in our Grafana dashboard. Also, to return the same JSON structure regardless of the `os`, you can do some data manipulation afterwards, as shown below:
+
+```
+    # Going through all the interfaces in the "interface" dictionary
+    for interface_name in values['interface'].keys():
+        
+        # Homologation of formats for JSON payload. `status` and `protocol` are called differently on iosxe devices
+        if device_type == 'iosxe':
+            values['interface'][interface_name]['interface_status'] = values['interface'][interface_name]['status']
+            values['interface'][interface_name]['protocol_status'] = values['interface'][interface_name]['protocol']
+            
+        interface_dict = values['interface'][interface_name]
+        interface_dict['name'] = interface_name
+        interfaces_list.append(interface_dict)
+     return json.loads(json.dumps(interfaces_list))
+```
+
+The complete function looks like this:
+
+```
+@app.get("/device/{device_name}/interfaces/brief")
+def parse_ip_int(device_name: str) -> Any:
+    '''
+        Extracts the interfaces brief of a specific device.
+        The result is parsed onto a JSON object.
+    '''
+    interfaces_list = []
+    
     device_type = 'iosxr' if service.inventory[device_name].device_type == 'IOS_XR' else 'iosxe'
     single_result = service.inventory[device_name].exec("show ip interface brief").wait()
     parsed = radkit_genie.parse(single_result, os=device_type)
     values = parsed[device_name]["show ip interface brief"].data
     
-    for key in values['interface']:
-        values['interface'][key]['name'] = key
+    # Going through all the interfaces in the "interface" dictionary
+    for interface_name in values['interface'].keys():
         
-        # Homologation of formats for JSON payload
+        # Homologation of formats for JSON payload. `status` and `protocol` are called differently on iosxe devices
         if device_type == 'iosxe':
-            values['interface'][key]['interface_status'] = values['interface'][key]['status']
-            values['interface'][key]['protocol_status'] = values['interface'][key]['protocol']
-
-    return json.loads(json.dumps(values))
+            values['interface'][interface_name]['interface_status'] = values['interface'][interface_name]['status']
+            values['interface'][interface_name]['protocol_status'] = values['interface'][interface_name]['protocol']
+            
+        interface_dict = values['interface'][interface_name]
+        interface_dict['name'] = interface_name
+        interfaces_list.append(interface_dict)
+       
+    return json.loads(json.dumps(interfaces_list))
 ```
-
-The Genie parser will try to guess the `os` type on a best-effort basis, however it is a good practice to provide it as well. It is possible to get this type with the property `device_type` of each device contained in our `service` instance.
-
-To return the same JSON structure regardless of the `os`, you can do some data manipulation afterwards, as shown above.
 
 When invoked, the endpoint returns the following result:
 
@@ -124,40 +189,37 @@ curl "http://localhost:8000/device/p0-1e/interfaces/brief"
 ```
 
 ```
-{
-  "interface": {
-    "Vlan1": {
-      "ip_address": "unassigned",
-      "interface_is_ok": "YES",
-      "method": "NVRAM",
-      "status": "up",
-      "protocol": "up",
-      "name": "Vlan1",
-      "interface_status": "up",
-      "protocol_status": "up"
-    },
-    "GigabitEthernet0/0": {
-      "ip_address": "10.48.172.58",
-      "interface_is_ok": "YES",
-      "method": "NVRAM",
-      "status": "up",
-      "protocol": "up",
-      "name": "GigabitEthernet0/0",
-      "interface_status": "up",
-      "protocol_status": "up"
-    },
-    "GigabitEthernet1/0/1": {
-      "ip_address": "unassigned",
-      "interface_is_ok": "YES",
-      "method": "unset",
-      "status": "down",
-      "protocol": "down",
-      "name": "GigabitEthernet1/0/1",
-      "interface_status": "down",
-      "protocol_status": "down"
-    },
+        [
+            {
+                "ip_address": "unassigned",
+                "interface_is_ok": "YES",
+                "method": "NVRAM",
+                "status": "up",
+                "protocol": "up",
+                "name": "Vlan1"
+            },
+            {
+                "ip_address": "192.168.113.1",
+                "interface_is_ok": "YES",
+                "method": "NVRAM",
+                "status": "up",
+                "protocol": "up",
+                "name": "Vlan1021"
+            },
+            {
+                "ip_address": "172.16.111.1",
+                "interface_is_ok": "YES",
+                "method": "NVRAM",
+                "status": "up",
+                "protocol": "up",
+                "name": "Vlan1022"
+            },
+            . . .
+        ]
 . . .
 ```
+
+This list formatting will make it straightforward to render in a Grafana dashboard, as described in this Wiki later on.
 
 ## ⏱️ InfluxDB for time-series data
 The endpoints previously shown correspond to the current status of your device configurations. However, what if you want to track the changes of any specific configuration over time?
