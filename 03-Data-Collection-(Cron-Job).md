@@ -36,7 +36,7 @@ Every time that the cron job is triggered, the bash script creates/runs a Docker
 # 🐍 API endpoint calls
 Your code for invoking the relevant API endpoints from your FastAPI container must be implemented in the file `radkit-to-grafana-collection-scheduler/main.py`.
 
-The relevant API endpoints must exist beforehand in your FastAPI container. For more information on how to do this, check [this guide](https://github.com/ponchotitlan/radkit-to-grafana-dash/wiki/API-endpoints-for-RADKit-interaction).
+The relevant API endpoints must exist beforehand in your FastAPI container. For more information on how to do this, check [this guide](https://github.com/ponchotitlan/radkit-to-grafana-dash/wiki/01-API-endpoints-for-RADKit).
 
 ```python
 import requests
