@@ -1,6 +1,6 @@
 This guide provides a step-by-step process for setting up and customizing your Grafana dashboards using the container included in this project.
 
-## 🚀 Getting Started
+# 🚀 Getting Started
 
 Once the `radkit-to-grafana` platform containers are up and running, open your web browser and navigate to:
 
@@ -52,13 +52,13 @@ Click `Save and Test`. You should see a successful connection message:
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g5.png)
 
-## 📊 Building Your Dashboard
+# 📊 Building Your Dashboard
 
 Navigate back to the Grafana Home page. In the top-right corner, click `+` > `New dashboard`.
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g6.png)
 
-### 🎛️ Dynamic Variables
+## 🎛️ Dynamic Variables
 
 Grafana's `Variables` feature allows you to create interactive elements, such as a pick-list of devices. When a device is selected, all charts and graphs on the dashboard will dynamically update to reflect information for that specific device.
 
@@ -81,7 +81,7 @@ Click `Run Query`. You should see a list of all device names from your inventory
 
 Once verified, click `Save dashboard` in the top-right corner. You now have a dynamic pick-list at the top of your dashboard for selecting devices.
 
-### ⚙️ Visualizing Current Configurations
+## ⚙️ Visualizing Current Configurations
 
 Let's create your first visualization: a table displaying the `Name`, `IP address`, `Interface Status`, and `Protocol Status` for the interfaces of the selected device.
 
@@ -102,7 +102,7 @@ Now, click the `Refresh` button. You should see a table populated with interface
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g8.png)
 
-#### Refining Columns
+### Refining Columns
 
 To remove unwanted columns or rename them:
 
@@ -113,7 +113,7 @@ To remove unwanted columns or rename them:
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g9.png)
 
-#### Organizing Columns
+### Organizing Columns
 
 To change the order of columns (e.g., move `🔌 Name` to the far left):
 
@@ -122,7 +122,7 @@ To change the order of columns (e.g., move `🔌 Name` to the far left):
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g10.png)
 
-#### Customizing Values with Emojis
+### Customizing Values with Emojis
 
 To display emojis instead of text values (e.g., `up` and `down` for interface status):
 
@@ -136,7 +136,7 @@ Save your changes and return to the main dashboard. Your new table is now ready,
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g12.png)
 
-### 📈 Visualizing Time-Series Data
+## 📈 Visualizing Time-Series Data
 
 Creating a time-series dashboard using InfluxDB and Flux query language follows a slightly different process.
 
@@ -147,9 +147,14 @@ Creating a time-series dashboard using InfluxDB and Flux query language follows 
 3.  In the Flux query box, input the following query and click `Update` at the top of the panel:
 
 ```sql
-
+from(bucket: "my-radkit-bucket")
+    |> range(start: v.timeRangeStart, stop: v.timeRangeStop)
+    |> filter(fn: (r) => r["_measurement"] == "interface_traffic")
+    |> filter(fn: (r) => r["_field"] == "total_rate")
+    |> filter(fn: (r) => r["device"] == "${Devices}")
 ```
 
+This [Flux query](https://docs.influxdata.com/flux/v0/get-started/query-basics/) will extract all the records from the bucket `my-radkit-bucket` within the time range specified in your dashboard that match the selected device. Each record has an interface and a total rate in Mb/s.
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g13.png)
 
@@ -163,10 +168,11 @@ Initially, the graph might not look organized. You need to fine-tune its renderi
     *   **Line**:
         *   `Opacity`: Adjust as desired.
         *   `Width`: Adjust as desired.
+    *   **Data Type**:`Mb/s`
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g14.png)
 
-#### Renaming Legends
+### Renaming Legends
 
 To show interface names in the Legends table instead of query strings:
 
@@ -191,7 +197,7 @@ By default, the graph shows measurements for all interfaces within the specified
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g18.png)
 
-### 🐳 Saving Your Dashboard as a Docker Image
+# 🐳 Saving Your Dashboard as a Docker Image
 
 Once your Grafana dashboard is configured to your liking, it's a good practice to save it as a new Docker image and push it to a container image registry.
 
