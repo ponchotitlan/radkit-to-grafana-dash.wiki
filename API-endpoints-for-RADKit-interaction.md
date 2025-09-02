@@ -15,7 +15,7 @@ To get started, open the file `radkit-to-grafana-fastapi-middleware/main.py`. Th
 ## ⚙️ API endpoint function
 The creation of API endpoints in a FastAPI server consists on the following structure:
 
-```
+```python
 @app.operation_type("/my_url/{parameter}")
 def my_function(parameter):
     # logic of my endpoint
@@ -31,7 +31,7 @@ A `service` variable is made available for other functions to use. This variable
 
 For example, to see all the devices within our inventory, we can do the following:
 
-```
+```python
 @app.get("/devices")
 def get_devices():
     '''
@@ -42,11 +42,11 @@ def get_devices():
 
 This will return a JSON with the names of all the devices in our inventory. You can test this using the `cURL` tool in your host terminal:
 
-```
+```bash
 curl "http://localhost:8000/devices"
 ```
 
-```
+```python
 ["p0-2e","p0-1e"]
 ```
 
@@ -58,7 +58,7 @@ It is possible to send specific CLI commands to any given target device using th
 
 The following example demonstrates this raw command execution:
 
-```
+```python
 @app.get("/device/{device_name}/exec/{cmd}")
 def exec_show_cmd(device_name: str, cmd:str) -> Any:
     '''
@@ -71,7 +71,7 @@ def exec_show_cmd(device_name: str, cmd:str) -> Any:
 
 Testing with `cURL` using the command `show ip interface brief` on the device `p0-1e` returns the following result:
 
-```
+```bash
 curl "http://localhost:8000/device/p0-1e/exec/show%20ip%20interface%20brief"
 ```
 
@@ -88,7 +88,7 @@ However, the Cisco RADKit framework includes Genie. This is a utility which comp
 
 For this example, you want to return only the `status` and `protocol` of the interfaces within the device. However, it is required to support both `iosxr` and `iosxe`, as the parser is different:
 
-```
+```python
 import radkit_genie
 
 @app.get("/device/{device_name}/interfaces/brief")
@@ -107,7 +107,7 @@ def parse_ip_int(device_name: str) -> Any:
 
 The output up to this point looks like this:
 
-```
+```python
         {
             "interface": {
                 "Vlan1": {
@@ -132,11 +132,12 @@ The output up to this point looks like this:
                 },
                 . . .
 ```
+
 The Genie parser will try to guess the `os` type on a best-effort basis, however it is a good practice to provide it as well. It is possible to get this type with the property `device_type` of each device contained in our `service` instance.
 
 Although this is a nice dictionary structure, what we need is an output with elements inside of a list, so that they are easily rendered in our Grafana dashboard. Also, to return the same JSON structure regardless of the `os`, you can do some data manipulation afterwards, as shown below:
 
-```
+```python
     # Going through all the interfaces in the "interface" dictionary
     for interface_name in values['interface'].keys():
         
@@ -153,7 +154,7 @@ Although this is a nice dictionary structure, what we need is an output with ele
 
 The complete function looks like this:
 
-```
+```python
 @app.get("/device/{device_name}/interfaces/brief")
 def parse_ip_int(device_name: str) -> Any:
     '''
@@ -184,11 +185,11 @@ def parse_ip_int(device_name: str) -> Any:
 
 When invoked, the endpoint returns the following result:
 
-```
+```bash
 curl "http://localhost:8000/device/p0-1e/interfaces/brief"
 ```
 
-```
+```python
         [
             {
                 "ip_address": "unassigned",
@@ -216,7 +217,6 @@ curl "http://localhost:8000/device/p0-1e/interfaces/brief"
             },
             . . .
         ]
-. . .
 ```
 
 This list formatting will make it straightforward to render in a Grafana dashboard, as described in this Wiki later on.
@@ -235,7 +235,7 @@ The following function will do the following:
 3. Take the values `rate_in` and `rate-out` of each interface entry
 4. Create a record in the InfluxDB container under the bucket `my-radkit-bucket` (setup in the Docker Compose service) with these measurements
 
-```
+```python
 from radkit_client.sync import Client
 from influxdb_client import InfluxDBClient, Point
 from influxdb_client.client.write_api import SYNCHRONOUS
@@ -287,11 +287,11 @@ def get_interface_traffic(device_name: str) -> Any:
 
 When invoked via cURL, this endpoint will return a confirmation message, and a record will be created in the InfluxDB container with a timestamp:
 
-```
+```bash
 curl "http://localhost:8000/device/p0-1e/interfaces/traffic"
 ```
 
-```
+```python
 {"status":true,"msg":"84 traffic points successfully written to InfluxDB."}
 ```
 
