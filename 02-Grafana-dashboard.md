@@ -208,3 +208,6 @@ docker commit grafana your_new_image_name:image_tag
 ```
 
 Here, grafana refers to the name of your Grafana container as defined in your Docker Compose file. If you don't have a personal container image registry, you can utilize the [GitHub Container Registry (GHCR)](https://medium.com/devopsturkiye/pushing-docker-images-to-githubs-registry-manual-and-automated-methods-19cce3544eb1) for this purpose.
+
+# 🔗 References
+*   [Getting started with the Flux query language](https://docs.influxdata.com/flux/v0/get-started/query-basics/)
