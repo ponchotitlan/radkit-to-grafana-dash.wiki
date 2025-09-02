@@ -1,183 +1,204 @@
-The following guide describes the steps to setup your own Grafana dashboards using the container included in this project.
+This guide provides a step-by-step process for setting up and customizing your Grafana dashboards using the container included in this project.
 
 ## 🚀 Getting Started
-Once all the containers of the `radkit-to-grafana` platform are up and running, navigate to the following address in your web browser:
+
+Once the `radkit-to-grafana` platform containers are up and running, open your web browser and navigate to:
 
 ```
 http://localhost:3000/
 ```
 
-Login using the default credentials provided in the `docker-compose.yml` file (by default: _admin/admin_). Dismiss the request to update the credentials if preferred.
+Log in using the default credentials specified in your `docker-compose.yml` file (`admin/admin`). You can choose to dismiss the request to update credentials if preferred.
 
 ![grafana login](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g1.png)
 
-Next, you need to create your data sources so your dashboards can retrieve data from the FastAPI server as well as from the InfluxDB database.
+Next, you'll need to configure your data sources, allowing your dashboards to retrieve information from both the FastAPI server and the InfluxDB database.
 
 ## 🗄️ Data Sources
 
-Navigate to the left panel. Click on `Connections > Add new connection`
+From the left-hand panel in Grafana, click on `Connections` > `Add new connection`.
 
-From the options available, install the source `Infinity`:
+First, install the `Infinity` data source plugin:
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g3.png)
 
-Afterwards, navigate to `Connections > Data Sources`. Click on `Add data source` and type in the search box the name of each of the sources installed. Next, input the following configurations for each:
+After installing `Infinity`, navigate to `Connections` > `Data Sources`. Click `Add data source` and search for each of the following sources to configure them:
 
-`1. Type: Infinity`
+### 1. Infinity Data Source
 
-- **Name**: any name
-- **Authentication**: `No Authentication`
-- **URL, Headers and Params**: `Base URL`: http://host.docker.internal:8000 (this is the URL of your FastAPI container)
-- **Network**: `Skip TLS certificate validation`
+*   **Type**: `Infinity`
+*   **Name**: Choose any descriptive name (e.g., `RADKit FastAPI`).
+*   **Authentication**: `No Authentication`
+*   **URL, Headers and Params**:
+    *   `Base URL`: `http://host.docker.internal:8000` (This is the URL of your FastAPI container).
+*   **Network**: Check `Skip TLS certificate validation`.
 
-Next, click `Save and Test`. You should see the following result:
+Click `Save and Test`. You should see a successful connection message:
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g4.png)
 
-`2. Type: InfluxDB` (pre-installed by default)
+### 2. InfluxDB Data Source
 
-- **Name**: any name
-- **Query language**: `Flux`
-- **HTTP URL**: http://influxdb:8086/ (this is the URL of your InfluxDB container)
-- **InfluxDB details**:
-  - `Organization`: radkit-to-grafana
-  - `Token`: radkit-to-grafana
-  - `Default Bucket`: my-radkit-bucket
+*   **Type**: `InfluxDB` (This should be pre-installed).
+*   **Name**: Choose any descriptive name (e.g., `RADKit InfluxDB`).
+*   **Query language**: `Flux`
+*   **HTTP URL**: `http://influxdb:8086/` (This is the URL of your InfluxDB container).
+*   **InfluxDB details**:
+    *   `Organization`: `radkit-to-grafana`
+    *   `Token`: `radkit-to-grafana`
+    *   `Default Bucket`: `my-radkit-bucket`
 
-Next, click `Save and Test`. You should see the following result:
+Click `Save and Test`. You should see a successful connection message:
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g5.png)
 
-## 📊 My dashboard
-Navigate to the Home page, and on the top-right corner click `+ > New dashboard`.
+## 📊 Building Your Dashboard
+
+Navigate back to the Grafana Home page. In the top-right corner, click `+` > `New dashboard`.
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g6.png)
 
-### 🎛️ Variables
-Using our FastAPI endpoints, it is possible to query our Cisco RADKit server for elements of interest to show information specific about them. You can have, for example, a pick-list with the names of the devices available, and every time a device is selected, all the graphs and charts in this dashboard reflect the information of this specific device.
+### 🎛️ Dynamic Variables
 
-For this purpose, Grafana has the `Variables` feature. To setup a variable, navigate to the top-right corner of the page and click on `Settings > Variables > Add variable`.
+Grafana's `Variables` feature allows you to create interactive elements, such as a pick-list of devices. When a device is selected, all charts and graphs on the dashboard will dynamically update to reflect information for that specific device.
 
-To create a variable that displays the names of all the devices available in the Cisco RADKit server inventory, provide the following information:
+To set up a variable that displays device names from your Cisco RADKit server inventory:
 
-- **Variable Type**: `Query`
-- **General/Name**: Any given name
-- **Query options**:
-  - `Data Source`: Your Infinity Data Sourced previously setup
-  - `Query Type`: Infinity
-  - `Type`: JSON
-  - `Method`: GET
-  - `URL`: `/devices` (This is the API endpoint of our FastAPI container that returns the names of all the devices in the inventory)
+1.  Navigate to the top-right corner of your dashboard page and click `Settings` (gear icon) > `Variables` > `Add variable`.
+2.  Configure the variable with the following details:
+    *   **Variable Type**: `Query`
+    *   **General/Name**: Provide a name (e.g., `Devices`).
+    *   **Query options**:
+        *   `Data Source`: Select your previously configured `Infinity` data source.
+        *   `Query Type`: `Infinity`
+        *   `Type`: `JSON`
+        *   `Method`: `GET`
+        *   `URL`: `/devices` (This corresponds to the FastAPI endpoint that returns all device names).
 
-Click `Run Query`. You should see all the device names of your inventory:
+Click `Run Query`. You should see a list of all device names from your inventory:
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g7.png)
 
-Once verified, click `Save dashboard` in the top-right corner of the page. Now, you have a pick-list available for selecting any device of interest.
+Once verified, click `Save dashboard` in the top-right corner. You now have a dynamic pick-list at the top of your dashboard for selecting devices.
 
-### ⚙️ Current configs visualizations
-Next, you will create your first visualization with real data from any given device of choice. For this example, you will create a chart that shows the following information of the chosen device's interfaces:
+### ⚙️ Visualizing Current Configurations
 
-- `Name`
-- `IP address`
-- `Interface Status`
-- `Protocol Status`
+Let's create your first visualization: a table displaying the `Name`, `IP address`, `Interface Status`, and `Protocol Status` for the interfaces of the selected device.
 
-In your new dashboard page, click `+ Add visualization`. When prompted for a Data Source, select the `Infinity` type one that you created previously. 
+1.  On your new dashboard page, click `+ Add visualization`.
+2.  When prompted for a Data Source, select your `Infinity` data source.
+3.  In the right panel, choose `Table` as your Visualization type.
+4.  Populate the `Queries` section with these details:
+    *   **Type**: `JSON`
+    *   **Parser**: `JSONata`
+    *   **Source**: `URL`
+    *   **Format**: `Table`
+    *   **Method**: `GET`
+    *   **URL**: `/device/${Devices}/interfaces/brief`
 
-In the right panel, select `Table` as your Visualization. Populate the `Queries` section with the following details:
+> **Note**: The `${Devices}` variable in the URL will automatically be replaced with the value selected in your device pick-list.
 
-- **Type**: JSON
-- **Parser**: JSONata
-- **Source**: URL
-- **Format**: Table
-- **Method**: GET
-- **URL**: /device/${Devices}/interfaces/brief
-
-> Note here: for the URL, you are using the variable `${Devices}`. Whichever value is selected in the Devices pick-list will populate this placeholder automatically!
-
-Now, click the `Refresh` button. You should see a table popping up.
+Now, click the `Refresh` button. You should see a table populated with interface data.
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g8.png)
 
-What if you want to get rid of unwanted columns? For that, you can use the `Parsing options & Result fields` section. Navigate to the `Columns` section within that part, and add a new row for each of the columns that you want to keep. 
+#### Refining Columns
 
-`Selector` is the original name of the column as per the JSON data, and `as >` is any given name that you want to provide.
+To remove unwanted columns or rename them:
+
+1.  Navigate to the `Parsing options & Result fields` section.
+2.  Under `Columns`, add a new row for each column you wish to keep.
+    *   `Selector`: The original column name from the JSON data.
+    *   `as >`: Your desired display name for the column.
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g9.png)
 
-Next, you would likely want to change the order of the columns. For instance, the column `🔌 Name` should go all the way to the left.
+#### Organizing Columns
 
-For doing so, click on the `Transformations` button next to the Queries, and add a new `Organize fields by name` transformation. This allows you to rearrange the existing columns at will.
+To change the order of columns (e.g., move `🔌 Name` to the far left):
+
+1.  Click the `Transformations` button (next to `Queries`).
+2.  Add a new `Organize fields by name` transformation. This allows you to drag and drop columns to your preferred order.
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g10.png)
 
-Last but not least, instead of showing the `up` and `down` values in the columns `🔀 Interface Status` and `⚙️ Protocol Status`, you want to show corresponding emojis.
+#### Customizing Values with Emojis
 
-For doing so, navigate to the column to the right and scroll down to the `Value Mappings` section. Click on `Edit value mappings` and add two conditions to display emojis instead of a specific value.
+To display emojis instead of text values (e.g., `up` and `down` for interface status):
+
+1.  Navigate to the column options on the right panel and scroll down to the `Value Mappings` section.
+2.  Click `Edit value mappings` and add conditions to map specific text values to corresponding emojis.
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g11_1.png)
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g11_2.png)
 
-Now, save your changes and go back to the main dashboard. Your new table is ready for display, and the data will change to reflect the actual configurations based on which device is setup in the top pick-list.
+Save your changes and return to the main dashboard. Your new table is now ready, dynamically displaying data based on the selected device.
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g12.png)
 
-### 📈 Time-series visualizations
-Creating a time-series dashboard using InfluxDB and the Flux query language is a bit different.
+### 📈 Visualizing Time-Series Data
 
-> At this moment, it is implied that your InfluxDB container already contains records. This is, the API endpoint `http://localhost:8000/device/your_device/interfaces/traffic` was invoked several times, and for each a measurement was recorded with a timestamp.
+Creating a time-series dashboard using InfluxDB and Flux query language follows a slightly different process.
 
-In your main dashboard, create a new visualization, and select your InfluxDB data source.
+> **Prerequisite**: Ensure your InfluxDB container already contains data records. This means the FastAPI endpoint `http://localhost:8000/device/your_device/interfaces/traffic` must have been invoked multiple times to record measurements with timestamps.
+
+1.  In your main dashboard, create a new visualization.
+2.  Select your `InfluxDB` data source.
+3.  In the Flux query box, input the following query and click `Update` at the top of the panel:
+
+```sql
+
+```
+
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g13.png)
 
-At first, it won't look very tidy. You need to add some fine-tuning so it can render properly the data from your interfaces.
+Initially, the graph might not look organized. You need to fine-tune its rendering:
 
-Navigate to the right panel, and do the following changes:
-
-- **Legend**:
-  - `Visibility`: On
-  - `Mode`: Table
-  - `Placement`: Right
-
-- **Line**:
-  - `Opacity`: At will
-  - `Width`: At will
+1.  Navigate to the right panel and adjust the following settings:
+    *   **Legend**:
+        *   `Visibility`: `On`
+        *   `Mode`: `Table`
+        *   `Placement`: `Right`
+    *   **Line**:
+        *   `Opacity`: Adjust as desired.
+        *   `Width`: Adjust as desired.
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g14.png)
 
-It starts to look better now. However, let's show in the Legends table the name of the interfaces instead of the query string.
+#### Renaming Legends
 
-For this, on the lower panel click on `Add transformation` and search for `Rename fields by regex`.
+To show interface names in the Legends table instead of query strings:
+
+1.  In the lower panel, click `Add transformation`.
+2.  Search for and select `Rename fields by regex`.
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g15.png)
 
-Add the following information:
+3.  Add the following information:
+    *   **Match**: `.*interface="([^"]+)".*`
+    *   **Replace**: `$1`
 
-- **Match**: `.*interface="([^"]+)".*`
-- **Replace**: $1
-
-This will match the name of the interface and keep in the table:
+This regular expression will extract and display only the interface name in the legend:
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g16.png)
 
-Save the changes and return to the main page. Your new visualization shall be available.
+Save the changes and return to the main page. Your new time-series visualization will now be available.
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g17.png)
 
-The default state shows the measurements of all the interfaces within the specified time-frame. You can click on any in the table to filter that specific timeline.
+By default, the graph shows measurements for all interfaces within the specified time-frame. You can click on any interface name in the table legend to filter and display only that specific interface's timeline.
 
 ![grafana](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/g18.png)
 
-### 🐳 Saving your dashboard
+### 🐳 Saving Your Dashboard as a Docker Image
 
-At this point, it is ideal to save your Grafana dashboard as a new container image and post it in a container image registry.
+Once your Grafana dashboard is configured to your liking, it's a good practice to save it as a new Docker image and push it to a container image registry.
 
-For saving your container as a new image, you can issue the following command:
+To save your current Grafana container state as a new image, use the following command:
 
-```
+```bash
 docker commit grafana your_new_image_name:image_tag
 ```
 
-In this case, `grafana` is the name of your Grafana container as per the Docker Compose file. Now, if you do not have a container image registry of your own, you can use the [GitHub Container Registry (GHCR)](https://medium.com/devopsturkiye/pushing-docker-images-to-githubs-registry-manual-and-automated-methods-19cce3544eb1) for this purpose.
+Here, grafana refers to the name of your Grafana container as defined in your Docker Compose file. If you don't have a personal container image registry, you can utilize the [GitHub Container Registry (GHCR)](https://medium.com/devopsturkiye/pushing-docker-images-to-githubs-registry-manual-and-automated-methods-19cce3544eb1) for this purpose.
