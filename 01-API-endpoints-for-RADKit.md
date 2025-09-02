@@ -1,19 +1,22 @@
-This document describes the process for creating API endpoints that make use of your RADKit Server to query information about your network.
+This guide outlines the process for creating API endpoints that leverage your RADKit Server to query and process network information.
 
-# 📦 The `fastapi-middleware` container
-This process is enabled by the container `fastapi-middleware` created by the Docker Compose file of this repository. This container is based on a python image, and it leverages the official RADKit SDK for inspecting your RADKit server's device inventory, sending commands to the devices, and retrieving/parsing the results.
+# 📦 The `fastapi-middleware` Container
 
-The container mounts a FastAPI web server as soon as it is created, and authenticates the user provided in the `config.yaml` file in the RADKit cloud.
+The core of this process is the `fastapi-middleware` container, defined in this repository's Docker Compose file. This Python-based container utilizes the official RADKit SDK to interact with your RADKit server's device inventory, send commands, and retrieve/parse results.
 
-> It is assumed that this user was previously onboarded in the RADKit cloud with the command `make onboard`. Please follow the instructions in the README of this repository for this step if you haven't done so.
+Upon creation, the container mounts a FastAPI web server and authenticates the user specified in your `config.yaml` file with the RADKit cloud.
 
-Once the user is successfully authenticated, the FastAPI server is ready to receive API requests to any of its endpoints. Our task now is to create new endpoints that make use of our RADKit Server to query, parse and process configurations.
+> **Important**: This user must have been previously onboarded in the RADKit cloud using the `make onboard` command. Please follow the instructions in the main README for this crucial step if you haven't already.
 
-# 🐍 API endpoints with the Python RADKit SDK
-To get started, open the file `radkit-to-grafana-fastapi-middleware/main.py`. The `main()` function performs the user login in the RADKit cloud and RADKit Server using the data provided in the `config.yaml` file.
+Once authenticated, the FastAPI server is ready to accept API requests. Your task is to create new endpoints that query, parse, and process network configurations from your RADKit Server.
 
-## ⚙️ API endpoint function
-The creation of API endpoints in a FastAPI server consists on the following structure:
+# 🐍 Building API Endpoints with the Python RADKit SDK
+
+To begin, open the file `radkit-to-grafana-fastapi-middleware/main.py`. The `main()` function in this file handles the initial user login to the RADKit cloud and RADKit Server using the details provided in `config.yaml`.
+
+## ⚙️ API Endpoint Function Structure
+
+Creating an API endpoint in a FastAPI server follows this general structure:
 
 ```python
 @app.operation_type("/my_url/{parameter}")
@@ -22,25 +25,24 @@ def my_function(parameter):
     return result_of_this_operation
 ```
 
-- `operation_type` can be any supported by a REST API (GET, PUT, POST, PATCH, DELETE)
-- `/my_url/{parameter}` is the URL with optional parameters that we shall use to invoke this endpoint
-- `def my_function(parameter)` is the function to be used when this endpoint is invoked. Any parameters passed in the URL must be specified as well
+| Component | Description |
+|---|---|
+| `operation_type` | Can be any standard REST API method (e.g., GET, PUT, POST, PATCH, DELETE). |
+| `/my_url/{parameter}` | The URL path for your endpoint, which can include optional parameters. |
+| `def my_function(parameter)` | The Python function executed when the endpoint is invoked. Any URL parameters must be defined as function arguments. |
 
 ## 🤝 The `service` object
-A `service` variable is made available for other functions to use. This variable has access to many features of our service, such as the device inventory, and device-specific interactions.
+A special `service` variable is made available for your functions. This object provides access to various RADKit features, including the device inventory and device-specific interactions.
 
-For example, to see all the devices within our inventory, we can do the following:
+For instance, to retrieve all devices in your inventory, you can use the `service.inventory` property:
 
 ```python
 @app.get("/devices")
 def get_devices():
-    '''
-        Returns the list of devices available in the RADKit service inventory
-    '''
     return { device.name for device in service.inventory.values() }
 ```
 
-This will return a JSON with the names of all the devices in our inventory. You can test this using the `cURL` tool in your host terminal:
+This endpoint will return a JSON list of device names. You can test it using cURL in your terminal:
 
 ```bash
 curl "http://localhost:8000/devices"
@@ -50,26 +52,23 @@ curl "http://localhost:8000/devices"
 ["p0-2e","p0-1e"]
 ```
 
-To check all the available properties and parameters of the `service` object, check the [python SDK official documentation](https://radkit.cisco.com/docs/client_api/client_api.html#client-api-reference).
+For a comprehensive list of properties and parameters available through the service object, consult the [python SDK official documentation](https://radkit.cisco.com/docs/client_api/client_api.html#client-api-reference).
 
-## 🔍 Raw querying
+## 🔍 Raw Command Querying
 
-It is possible to send specific CLI commands to any given target device using the `exec` method of the `service` object. The command will be received by the RADKit server, executed against the target device, and a raw result will be returned to our endpoint.
+You can send specific CLI commands to any target device using the `exec` method of the `service` object. The RADKit server executes the command, and a raw text result is returned to your endpoint.
 
-The following example demonstrates this raw command execution:
+Here's an example demonstrating raw command execution:
 
 ```python
 @app.get("/device/{device_name}/exec/{cmd}")
 def exec_show_cmd(device_name: str, cmd:str) -> Any:
-    '''
-        Executes a CLI command on a specific device.
-        Results are returned in a raw format.
-    '''
+
     single_result = service.inventory[device_name].exec(cmd).wait()
     return single_result.result.data
 ```
 
-Testing with `cURL` using the command `show ip interface brief` on the device `p0-1e` returns the following result:
+Testing with `cURL` to run `show ip interface brief` on device `p0-1e`:
 
 ```bash
 curl "http://localhost:8000/device/p0-1e/exec/show%20ip%20interface%20brief"
@@ -80,110 +79,78 @@ p0-1E#show ip interface brief\nInterface              IP-Address      OK? Method
 ```
 
 ## 🪄 Genie parsing
-The problem with the raw querying of arbitrary commands is that the processing of the results is due to be done manually. If you wanted to just report on a specific value or interface, it would be required to process this information using regex, textFSM or other tools.
+The challenge with raw command querying is that processing the results (e.g., extracting specific values) requires manual parsing using tools like `regex` or `TextFSM`.
 
-However, the Cisco RADKit framework includes Genie. This is a utility which comprises a series of predefined parsers that take these raw inputs and automatically parse them into well-defined dictionaries. This translates into easier data handling for any purpose.
+Fortunately, the Cisco RADKit framework integrates `Genie`: a powerful utility with predefined parsers. `Genie` automatically transforms raw CLI outputs into structured Python dictionaries, making data handling significantly easier.
 
-> Cisco maintains [a list of commands which are supported by Genie parsers](https://developer.cisco.com/docs/genie-docs/). As you can see, these are filtered based on command and platform. Sometimes a parser will be supported for IOS, but not for IOSXE, for example. If the parser that you need is not available, you can either [request it to the Cisco RADKit business unit](), or create it yourself. Instructions for creating and mounting are available [here](https://pubhub.devnetcloud.com/media/pyats-development-guide/docs/writeparser/writeparser.html) and [here](https://radkit.cisco.com/docs/integrations/genie_local_parsers.html).
+> Cisco maintains [a list of commands supported by Genie parsers](https://developer.cisco.com/docs/genie-docs/), filtered by command and platform. If a required parser isn't available, you can [request it from the Cisco RADKit business unit](https://circuit.cisco.com/app/) or create your own. Instructions for creating and mounting custom parsers are available [here](https://pubhub.devnetcloud.com/media/pyats-development-guide/docs/writeparser/writeparser.html) and [here](https://radkit.cisco.com/docs/integrations/genie_local_parsers.html).
 
-For this example, you want to return only the `status` and `protocol` of the interfaces within the device. However, it is required to support both `iosxr` and `iosxe`, as the parser is different:
+Consider an example where you want to retrieve only the status and protocol of device interfaces, supporting both `iosxr` and `iosxe` platforms (which have different parsers).
+
+The following function demonstrates using Genie to parse `show ip interface brief` output:
 
 ```python
 import radkit_genie
 
 @app.get("/device/{device_name}/interfaces/brief")
 def parse_ip_int(device_name: str) -> Any:
-    '''
-        Extracts the interfaces brief of a specific device.
-        The result is parsed onto a JSON object.
-    '''
+
     interfaces_list = []
     
+    # Determine device type for correct Genie parsing
     device_type = 'iosxr' if service.inventory[device_name].device_type == 'IOS_XR' else 'iosxe'
+
+    # Execute command and parse with Genie
     single_result = service.inventory[device_name].exec("show ip interface brief").wait()
     parsed = radkit_genie.parse(single_result, os=device_type)
     values = parsed[device_name]["show ip interface brief"].data
-```
 
-The output up to this point looks like this:
 
-```python
-        {
-            "interface": {
-                "Vlan1": {
-                "ip_address": "unassigned",
-                "interface_is_ok": "YES",
-                "method": "NVRAM",
-                "status": "up",
-                "protocol": "up",
-                "name": "Vlan1",
-                "interface_status": "up",
-                "protocol_status": "up"
-                },
-                "GigabitEthernet0/0": {
-                "ip_address": "10.48.172.58",
-                "interface_is_ok": "YES",
-                "method": "NVRAM",
-                "status": "up",
-                "protocol": "up",
-                "name": "GigabitEthernet0/0",
-                "interface_status": "up",
-                "protocol_status": "up"
-                },
-                . . .
-```
+    # The Genie parser attempts to guess the OS type, but providing it (e.g., `os=device_type`) is good practice.
+    # The `device_type` property of your `service` instance can provide this.
 
-The Genie parser will try to guess the `os` type on a best-effort basis, however it is a good practice to provide it as well. It is possible to get this type with the property `device_type` of each device contained in our `service` instance.
+    # Example of the structured output from Genie (partial):
+    # {
+    #     "interface": {
+    #         "Vlan1": {
+    #         "ip_address": "unassigned",
+    #         "interface_is_ok": "YES",
+    #         "method": "NVRAM",
+    #         "status": "up",
+    #         "protocol": "up",
+    #         "name": "Vlan1",
+    #         "interface_status": "up",
+    #         "protocol_status": "up"
+    #         },
+    #         "GigabitEthernet0/0": {
+    #         "ip_address": "10.48.172.58",
+    #         "interface_is_ok": "YES",
+    #         "method": "NVRAM",
+    #         "status": "up",
+    #         "protocol": "up",
+    #         "name": "GigabitEthernet0/0",
+    #         "interface_status": "up",
+    #         "protocol_status": "up"
+    #         },
+    #         . . .
+    # }
 
-Although this is a nice dictionary structure, what we need is an output with elements inside of a list, so that they are easily rendered in our Grafana dashboard. Also, to return the same JSON structure regardless of the `os`, you can do some data manipulation afterwards, as shown below:
-
-```python
-    # Going through all the interfaces in the "interface" dictionary
+    # Data manipulation to homogenize format for iosxe platform (e.g., 'status' vs 'interface_status')
     for interface_name in values['interface'].keys():
-        
-        # Homologation of formats for JSON payload. `status` and `protocol` are called differently on iosxe devices
         if device_type == 'iosxe':
             values['interface'][interface_name]['interface_status'] = values['interface'][interface_name]['status']
             values['interface'][interface_name]['protocol_status'] = values['interface'][interface_name]['protocol']
             
+        # Data must be put on a list format so it is easily rendered on a Grafana visualization
         interface_dict = values['interface'][interface_name]
         interface_dict['name'] = interface_name
         interfaces_list.append(interface_dict)
-     return json.loads(json.dumps(interfaces_list))
-```
-
-The complete function looks like this:
-
-```python
-@app.get("/device/{device_name}/interfaces/brief")
-def parse_ip_int(device_name: str) -> Any:
-    '''
-        Extracts the interfaces brief of a specific device.
-        The result is parsed onto a JSON object.
-    '''
-    interfaces_list = []
-    
-    device_type = 'iosxr' if service.inventory[device_name].device_type == 'IOS_XR' else 'iosxe'
-    single_result = service.inventory[device_name].exec("show ip interface brief").wait()
-    parsed = radkit_genie.parse(single_result, os=device_type)
-    values = parsed[device_name]["show ip interface brief"].data
-    
-    # Going through all the interfaces in the "interface" dictionary
-    for interface_name in values['interface'].keys():
         
-        # Homologation of formats for JSON payload. `status` and `protocol` are called differently on iosxe devices
-        if device_type == 'iosxe':
-            values['interface'][interface_name]['interface_status'] = values['interface'][interface_name]['status']
-            values['interface'][interface_name]['protocol_status'] = values['interface'][interface_name]['protocol']
-            
-        interface_dict = values['interface'][interface_name]
-        interface_dict['name'] = interface_name
-        interfaces_list.append(interface_dict)
-       
+    # Return as JSON list for easier Grafana rendering
     return json.loads(json.dumps(interfaces_list))
 ```
 
-When invoked, the endpoint returns the following result:
+When invoked, this endpoint returns a list of interface dictionaries, ideal for Grafana dashboards:
 
 ```bash
 curl "http://localhost:8000/device/p0-1e/interfaces/brief"
@@ -219,21 +186,17 @@ curl "http://localhost:8000/device/p0-1e/interfaces/brief"
         ]
 ```
 
-This list formatting will make it straightforward to render in a Grafana dashboard, as described in this Wiki later on.
-
 ## ⏱️ InfluxDB for time-series data
-The endpoints previously shown correspond to the current status of your device configurations. However, what if you want to track the changes of any specific configuration over time?
+While the previous endpoints provide current device configurations, you often need to track changes over time. For this, a time-series database is essential. This project integrates InfluxDB, a popular choice for this purpose, with a pre-configured container ready for use.
 
-A good practice is to use a time-series database for the purpose. This way, it is easy to render evolution over time in dashboards and more. The most preferred database engine for this purpose is InfluxDB, and this project creates and links a container with a database ready for use.
+Let's look at an example to track the evolution of traffic rates on all interfaces of a specific device.
 
-For this example, you want to show the evolution of the traffic rate in all the interfaces of a specific device.
+The following function will:
 
-The following function will do the following:
-
-1. Use the RADKit service to execute the command `show interfaces` in the specified device
-2. Use the Genie parser to transform the results into a Python dictionary
-3. Take the values `rate_in` and `rate-out` of each interface entry
-4. Create a record in the InfluxDB container under the bucket `my-radkit-bucket` (setup in the Docker Compose service) with these measurements
+1. Use the RADKit service to execute the `show interfaces` command on the specified device.
+2. Parse the results into a Python dictionary using `Genie`.
+3. Extract `in_rate` and `out_rate` values for each interface.
+4. Create a record in the InfluxDB container (within the `my-radkit-bucket` defined in Docker Compose) with these measurements.
 
 ```python
 from radkit_client.sync import Client
@@ -247,18 +210,14 @@ INFLUXDB_BUCKET = "my-radkit-bucket"
 
 @app.get("/device/{device_name}/interfaces/traffic")
 def get_interface_traffic(device_name: str) -> Any:
-    '''
-        Extracts the traffic of each interface (using the command "show interfaces").
-        Adds the values `in_rate` and `out_rate`.
-        Writes in the InfluxDB default bucket a measurement with this format:
-            { interface_name: total_traffic_bits_sec }
-    '''
 
     influxdb_points = []
 
+    # Execute command and parse with Genie
     raw_result = service.inventory[device_name].exec("show interfaces").wait()
     parsed_result = radkit_genie.parse(raw_result).to_dict()
 
+    # Process each interface and prepare data for InfluxDB
     for interface in parsed_result[device_name]["show interfaces"]:
         if "rate" in parsed_result[device_name]["show interfaces"][interface]["counters"].keys():
             in_rate = parsed_result[device_name]["show interfaces"][interface]["counters"]["rate"]["in_rate"]
@@ -267,6 +226,7 @@ def get_interface_traffic(device_name: str) -> Any:
         else:
             total_rate = 0
         
+        # Create an InfluxDB Point for each interface
         influxdb_points.append(
             Point("interface_traffic") \
                 .tag("device", device_name) \
@@ -274,6 +234,7 @@ def get_interface_traffic(device_name: str) -> Any:
                 .field("total_rate", total_rate)
             )
     
+    # Write data to InfluxDB
     try:
         with InfluxDBClient(url=INFLUXDB_URL, token=INFLUXDB_TOKEN, org=INFLUXDB_ORG) as client:
             write_api = client.write_api(write_options=SYNCHRONOUS)
@@ -285,7 +246,7 @@ def get_interface_traffic(device_name: str) -> Any:
         return {"status": True, "msg": f"Error: {e}"}
 ```
 
-When invoked via cURL, this endpoint will return a confirmation message, and a record will be created in the InfluxDB container with a timestamp:
+When invoked via cURL, this endpoint will return a confirmation message, and a timestamped record will be created in the InfluxDB container:
 
 ```bash
 curl "http://localhost:8000/device/p0-1e/interfaces/traffic"
@@ -295,7 +256,7 @@ curl "http://localhost:8000/device/p0-1e/interfaces/traffic"
 {"status":true,"msg":"84 traffic points successfully written to InfluxDB."}
 ```
 
-To verify the creation of the measurements in InfluxDB, you can navigate to the container's web UI and explore the data visually:
+To verify the data creation in InfluxDB, you can navigate to the container's web UI and visually explore the data:
 
 ```
 http://localhost:8086/
@@ -303,7 +264,7 @@ http://localhost:8086/
 
 ![influxdb login](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/i1.png)
 
-Login using the credentials specified in the Docker Compose service (`admin/cisco123`). On the left bar, click on the up-arrow icon, then navigate to `Buckets`:
+Log in using the credentials specified in the Docker Compose service (`admin/cisco123`). On the left sidebar, click the up-arrow icon, then navigate to `Buckets` to view your data:
 
 ![influxdb query](https://github.com/ponchotitlan/radkit-to-grafana-dash/blob/main/wiki-images/i2.png)
 
