@@ -38,7 +38,7 @@ Your code for invoking the relevant API endpoints from your FastAPI container mu
 
 The relevant API endpoints must exist beforehand in your FastAPI container. For more information on how to do this, check [this guide](https://github.com/ponchotitlan/radkit-to-grafana-dash/wiki/API-endpoints-for-RADKit-interaction).
 
-```
+```python
 import requests
 
 def main():
